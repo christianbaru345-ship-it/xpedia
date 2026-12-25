@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XPedia</title>
+<style>
+body{margin:0;background:#0B132B;color:#fff;font-family:system-ui,sans-serif}
+main{padding:28px 16px;display:flex;flex-direction:column;gap:12px;max-width:480px;margin:auto}
+h1{margin:0;font-size:22px}p{margin:0;color:#B9C6E8}
+input,select,button{font:inherit;min-height:46px;border-radius:12px;border:1px solid #2A3558;background:#1C2541;color:#fff;padding:0 12px}
+button.utama{background:#00D2FF;color:#070C1C;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.on{background:#00D2FF;color:#070C1C}
+.kartu{background:#1C2541;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px}
+#splash{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#0B132B}
+img{width:120px;align-self:center;border-radius:24px}
+</style></head><body>
+<video id="splash" src="splash.mp4" autoplay muted playsinline></video>
+<main id="app"></main>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+let u={};try{u=JSON.parse(localStorage.getItem('xpedia'))||{}}catch(e){}
+const simpan=()=>localStorage.setItem('xpedia',JSON.stringify(u));
+const J={'SD / MI':{kelas:[1,2,3,4,5,6],jur:[],mapel:['Matematika','B. Indonesia','IPAS','Pendidikan Pancasila','Pendidikan Agama','B. Inggris']},
+'SMP / MTs':{kelas:[7,8,9],jur:[],mapel:['Matematika','B. Indonesia','B. Inggris','IPA','IPS','Informatika']},
+'SMA / MA':{kelas:[10,11,12],jur:['IPA / MIPA','IPS','Bahasa','Keagamaan'],mapel:['Matematika','B. Indonesia','B. Inggris','Fisika','Kimia','Biologi','Ekonomi','Sosiologi','Geografi','Sejarah']},
+'SMK / MAK':{kelas:[10,11,12,13],jur:['PPLG / RPL','TKJ','Akuntansi','Otomotif','DKV'],mapel:['Matematika','B. Indonesia','B. Inggris','Informatika','Kejuruan','Kewirausahaan']}};
+const HARI=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+const opsi=(a,v)=>a.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('');
+function login(){
+app.innerHTML=`<img src="logo.png" alt="Logo XPedia"><h1>Masuk ke XPedia</h1>
+<input id="nama" placeholder="Nama panggilan"><select id="peran" aria-label="Peran">${opsi(['Siswa','Guru / Kontributor'])}</select>
+<select id="jenjang" aria-label="Jenjang">${opsi(Object.keys(J),'SMA / MA')}</select><select id="kelas" aria-label="Kelas"></select>
+<select id="jur" aria-label="Jurusan"></select><select id="kur" aria-label="Kurikulum">${opsi(['Kurikulum Merdeka','Kurikulum 2013 revisi'])}</select>
+<button class="utama" id="ok">Lanjut</button>`;
+const isi=()=>{const d=J[$('#jenjang').value];$('#kelas').innerHTML=opsi(d.kelas.map(k=>'Kelas '+k));$('#jur').innerHTML=opsi(d.jur);$('#jur').hidden=!d.jur.length};
+$('#jenjang').onchange=isi;isi();
+$('#ok').onclick=()=>{const nama=$('#nama').value.trim();if(!nama){$('#nama').placeholder='Isi nama dulu';return}
+u={nama,peran:$('#peran').value,jenjang:$('#jenjang').value,kelas:$('#kelas').value,jur:$('#jur').value,kur:$('#kur').value,mapel:[]};simpan();mapel()};
+}
+function mapel(){
+const pilih=new Set(u.mapel);
+app.innerHTML=`<h1>Pilih mata pelajaran</h1><p id="info">Untuk jadwal soal 7 hari</p><div class="grid">${J[u.jenjang].mapel.map(m=>`<button class="m ${pilih.has(m)?'on':''}">${m}</button>`).join('')}</div><button class="utama" id="ok">Simpan jadwal 7 hari</button>`;
+document.querySelectorAll('.m').forEach(b=>b.onclick=()=>{b.classList.toggle('on')?pilih.add(b.textContent):pilih.delete(b.textContent)});
+$('#ok').onclick=()=>{if(!pilih.size){$('#info').textContent='Pilih minimal satu mapel';return}u.mapel=[...pilih];simpan();home()};
+}
+function home(){
+const t=(new Date().getDay()+6)%7,m=i=>u.mapel[i%u.mapel.length];
+app.innerHTML=`<h1></h1><p>${u.jenjang} · ${u.kelas} ${u.jur?'· '+u.jur:''}</p>
+<div class="kartu"><b>Level 1 · 0 XP</b><p>Streak 0 hari · ${u.kur}</p></div>
+<div class="kartu"><p>MISI HARI INI</p><b>${m(t)}</b><p>15 pilihan ganda + 5 esai (tahap 2)</p></div>
+<div class="kartu">${HARI.map((h,i)=>`<p>${i==t?'▶ ':''}${h} · ${m(i)}</p>`).join('')}</div>
+<button id="ganti">Ganti mata pelajaran</button><button id="keluar">Keluar</button>`;
+$('h1').textContent='Halo, '+u.nama+'!';
+$('#ganti').onclick=mapel;$('#keluar').onclick=()=>{u={};localStorage.removeItem('xpedia');login()};
+}
+const v=$('#splash'),tutup=()=>v.remove();v.onended=v.onerror=v.onclick=tutup;setTimeout(tutup,7000);
+u.mapel&&u.mapel.length?home():login();
+</script></body></html>
